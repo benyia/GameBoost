@@ -18,7 +18,7 @@
 
 ## 直接使用
 
-运行 `GameBoost.exe` 即可（release 版本无控制台窗口）。首次打开时列表会自动勾选**没有窗口**的后台进程：
+在 [Releases](../../releases) 页面下载 `GameBoost.exe` 双击即可（release 版本无控制台窗口）。首次打开时列表会自动勾选**没有窗口**的后台进程：
 
 1. 预览确认：带「有窗口 · 默认不选」标签的应用（游戏、浏览器、聊天窗口、正在编辑的文档）默认不会被勾选；想额外关掉哪个，点一下手动勾上。
 2. 点击底部 **「一键退出 · N 个进程」**。
@@ -74,6 +74,17 @@ cargo build --release
 依赖固定在 `Cargo.toml`：`eframe = 0.31.1`（egui 界面 + glow 渲染）、`sysinfo = 0.33.1`（进程与内存枚举）、`windows-sys = 0.59.0`（`OpenProcess` / `QueryFullProcessImageNameW` / `TerminateProcess` / `EnumWindows`）。
 
 > **链接器说明**：本机 PATH 里的 mingw（`D:\Rust\mingw64`，clang-23/lld）链接 eframe 这类大型依赖时生成的 exe 会在进入 `main` 前就 0xC0000005 崩溃，所以工程里带了 `.cargo/config.toml`，把 `x86_64-pc-windows-gnu` 的链接器换成 Rust 工具链自带的 `rust-lld`。用 `cargo build` 时它会自动生效，不要删。项目自带的 `GameBoost.exe` 就是用这个配置构建的。
+
+## 自动发布 Release（GitHub Actions）
+
+仓库内置 `.github/workflows/release.yml`：推送 `v*` 格式的 tag 后，GitHub Actions 会在 `windows-latest` 上自动 `cargo build --release`，并创建 Release 上传 `GameBoost.exe` 和 `GameBoost-windows-x64.zip`（含 exe 与 README）。
+
+```powershell
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+也可以在 GitHub 网页的 Releases 页面或本地手动上传附件。工作流需要仓库的 `GITHUB_TOKEN` 写权限（已在 yml 中声明 `permissions: contents: write`）。
 
 ## 代码结构（`src/main.rs`）
 
