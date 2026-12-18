@@ -1257,43 +1257,72 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
     )
 }
 
-fn in_tri(px: f32, py: f32, a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> bool {
-    let d1 = (px - b.0) * (a.1 - b.1) - (a.0 - b.0) * (py - b.1);
-    let d2 = (px - c.0) * (b.1 - c.1) - (b.0 - c.0) * (py - c.1);
-    let d3 = (px - a.0) * (c.1 - a.1) - (c.0 - a.0) * (py - a.1);
-    let neg = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
-    let pos = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
-    !(neg && pos)
+/// 解码标准 Base64 文本（忽略空白与填充符）。
+fn b64_decode(s: &str) -> Vec<u8> {
+    let val = |c: u8| -> Option<u8> {
+        match c {
+            b'A'..=b'Z' => Some(c - b'A'),
+            b'a'..=b'z' => Some(c - b'a' + 26),
+            b'0'..=b'9' => Some(c - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    };
+    let mut out = Vec::new();
+    let mut buf: u32 = 0;
+    let mut bits: u32 = 0;
+    for &c in s.as_bytes() {
+        if let Some(v) = val(c) {
+            buf = (buf << 6) | v as u32;
+            bits += 6;
+            if bits >= 8 {
+                bits -= 8;
+                out.push((buf >> bits) as u8);
+                buf &= (1 << bits) - 1;
+            }
+        }
+    }
+    out
 }
 
-/// 程序化生成 64×64 应用图标：青绿圆角方块 + 闪电。
+/// 内嵌的 64×64 应用图标（RGBA，Base64 文本存于 assets/icon_64.b64）。
+fn icon_rgba() -> Vec<u8> {
+    b64_decode(include_str!("../assets/icon_64.b64"))
+}
+
+/// 加载 64×64 应用图标；若内嵌数据异常则退回程序化生成，保证不会崩溃。
 fn make_icon() -> egui::IconData {
     let size = 64usize;
-    let mut rgba = vec![0u8; size * size * 4];
-    for y in 0..size {
-        for x in 0..size {
-            let u = (x as f32 + 0.5) / size as f32;
-            let v = (y as f32 + 0.5) / size as f32;
-            let half = 0.30_f32;
-            let rad = 0.20_f32;
-            let dx = (u - 0.5).abs() - (half - rad);
-            let dy = (v - 0.5).abs() - (half - rad);
-            let outside = (dx.max(0.0).powi(2) + dy.max(0.0).powi(2)).sqrt() - rad;
-            if outside > 0.0 {
-                continue;
+    let mut rgba = icon_rgba();
+    if rgba.len() != size * size * 4 {
+        rgba = vec![0u8; size * size * 4];
+        for y in 0..size {
+            for x in 0..size {
+                let u = (x as f32 + 0.5) / size as f32;
+                let v = (y as f32 + 0.5) / size as f32;
+                let half = 0.30_f32;
+                let rad = 0.20_f32;
+                let dx = (u - 0.5).abs() - (half - rad);
+                let dy = (v - 0.5).abs() - (half - rad);
+                let outside =
+                    (dx.max(0.0).powi(2) + dy.max(0.0).powi(2)).sqrt() - rad;
+                if outside > 0.0 {
+                    continue;
+                }
+                let bolt = (u > 0.30 && u < 0.62 && v > 0.08 && v < 0.56)
+                    || (u > 0.44 && u < 0.74 && v > 0.42 && v < 0.93);
+                let (r, g, b) = if bolt {
+                    (9u8, 18u8, 15u8)
+                } else {
+                    (61u8, 220u8, 151u8)
+                };
+                let i = (y * size + x) * 4;
+                rgba[i] = r;
+                rgba[i + 1] = g;
+                rgba[i + 2] = b;
+                rgba[i + 3] = 255;
             }
-            let bolt = in_tri(u, v, (0.62, 0.08), (0.28, 0.56), (0.52, 0.56))
-                || in_tri(u, v, (0.44, 0.42), (0.74, 0.42), (0.36, 0.93));
-            let (r, g, b) = if bolt {
-                (9u8, 18u8, 15u8)
-            } else {
-                (61u8, 220u8, 151u8)
-            };
-            let i = (y * size + x) * 4;
-            rgba[i] = r;
-            rgba[i + 1] = g;
-            rgba[i + 2] = b;
-            rgba[i + 3] = 255;
         }
     }
     egui::IconData {
