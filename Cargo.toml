@@ -1,0 +1,17 @@
+[package]
+name = "gameboost"
+version = "1.0.0"
+edition = "2021"
+description = "一键退出后台程序，给游戏让路"
+
+[dependencies]
+eframe = { version = "=0.31.1", default-features = false, features = ["glow", "default_fonts"] }
+sysinfo = { version = "=0.33.1", default-features = false, features = ["system"] }
+windows-sys = { version = "=0.59.0", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
