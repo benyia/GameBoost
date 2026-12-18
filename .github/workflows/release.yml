@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Prepare artifacts
+        shell: pwsh
+        run: |
+          Copy-Item target\release\gameboost.exe GameBoost.exe -Force
+          Compress-Archive -Path GameBoost.exe, README.md -DestinationPath GameBoost-windows-x64.zip -Force
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: GameBoost ${{ github.ref_name }}
+          body: |
+            GameBoost ${{ github.ref_name }} · Windows x64 便携版（免安装）
+
+            - 下载 `GameBoost.exe` 直接双击运行；或下载 `GameBoost-windows-x64.zip`（含 exe 与 README）
+            - 只清理当前账户下没有窗口的后台进程；系统进程 / 驱动 / 输入法 / 有窗口应用及其子进程默认不勾选
+            - 结束前核对 exe 名防止 PID 复用误杀，每次结束有确认弹窗
+
+            源码与编译说明见仓库 README。
+          files: |
+            GameBoost.exe
+            GameBoost-windows-x64.zip
