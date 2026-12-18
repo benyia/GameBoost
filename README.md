@@ -115,3 +115,7 @@ git push origin v1.0.1
 - **加/减保护进程**：编辑 `src/main.rs` 的 `PROTECTED` 数组（小写文件名）。
 - **调整主题色**：改文件顶部的 `ACCENT` 等 `Color32` 常量，重新编译即可。
 - **改刷新频率**：搜索 `Duration::from_millis(2000)`。
+
+## 许可证
+
+本项目采用 MIT License，详见 [LICENSE](LICENSE)。

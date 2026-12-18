@@ -3,6 +3,7 @@ name = "gameboost"
 version = "1.0.0"
 edition = "2021"
 description = "一键退出后台程序，给游戏让路"
+license = "MIT"
 
 [dependencies]
 eframe = { version = "=0.31.1", default-features = false, features = ["glow", "default_fonts"] }

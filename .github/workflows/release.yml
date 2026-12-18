@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item target\release\gameboost.exe GameBoost.exe -Force
-          Compress-Archive -Path GameBoost.exe, README.md -DestinationPath GameBoost-windows-x64.zip -Force
+          Compress-Archive -Path GameBoost.exe, README.md, LICENSE -DestinationPath GameBoost-windows-x64.zip -Force
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
